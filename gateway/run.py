@@ -2854,7 +2854,14 @@ def _resolve_gateway_model(config: dict | None = None) -> str:
     from hermes_cli.anon_auth import trial_model
     model_cfg = (config if config is not None else _load_gateway_config()).get("model", {})
     if isinstance(model_cfg, dict):
-        model_cfg = model_cfg.get("default") or model_cfg.get("model")
+        base_url = str(model_cfg.get("base_url") or "").rstrip("/")
+        selected = model_cfg.get("default") or model_cfg.get("model")
+        if not selected and base_url:
+            from utils import base_url_hostname
+            if base_url_hostname(base_url) in ("localhost", "127.0.0.1", "::1"):
+                from hermes_cli.runtime_provider import _auto_detect_local_model
+                return _auto_detect_local_model(base_url)
+        model_cfg = selected
     return (model_cfg if isinstance(model_cfg, str) else "") or trial_model()
 
 
